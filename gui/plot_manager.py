@@ -2,14 +2,17 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import matplotlib.font_manager as fm
+import matplotlib as mpl
 import numpy as np
 from typing import Optional, List, Dict, Any
-from GGanalysis.distribution_1d import FiniteDist
-from GGanalysis.gacha_plot import DrawDistribution, QuantileFunction
 import io
 import platform
 
+CHINESE_FONTS = []
+
 def setup_chinese_font():
+    global CHINESE_FONTS
+    
     system = platform.system()
     
     font_candidates = []
@@ -24,6 +27,7 @@ def setup_chinese_font():
             'FangSong',
             'KaiTi',
             'Arial Unicode MS',
+            'Source Han Sans SC',
         ]
     elif system == 'Darwin':
         font_candidates = [
@@ -34,6 +38,7 @@ def setup_chinese_font():
             'STHeiti',
             'STSong',
             'Arial Unicode MS',
+            'Source Han Sans SC',
         ]
     else:
         font_candidates = [
@@ -49,22 +54,31 @@ def setup_chinese_font():
     
     available_fonts = [f.name for f in fm.fontManager.ttflist]
     
-    selected_font = None
+    CHINESE_FONTS = []
     for font in font_candidates:
         if font in available_fonts:
-            selected_font = font
-            break
+            CHINESE_FONTS.append(font)
     
-    if selected_font:
-        plt.rcParams['font.sans-serif'] = [selected_font] + plt.rcParams['font.sans-serif']
+    if CHINESE_FONTS:
+        plt.rcParams['font.sans-serif'] = CHINESE_FONTS + plt.rcParams['font.sans-serif']
+        plt.rcParams['font.family'] = 'sans-serif'
     else:
-        plt.rcParams['font.sans-serif'] = ['DejaVu Sans'] + plt.rcParams['font.sans-serif']
+        print("Warning: No Chinese font found. Chinese text may not display correctly.")
     
     plt.rcParams['axes.unicode_minus'] = False
     
-    return selected_font
+    return CHINESE_FONTS
 
 setup_chinese_font()
+
+from GGanalysis.distribution_1d import FiniteDist
+from GGanalysis.gacha_plot import DrawDistribution, QuantileFunction
+
+def apply_chinese_font():
+    if CHINESE_FONTS:
+        plt.rcParams['font.sans-serif'] = CHINESE_FONTS + plt.rcParams['font.sans-serif']
+        plt.rcParams['font.family'] = 'sans-serif'
+    plt.rcParams['axes.unicode_minus'] = False
 
 class PlotManager:
     def __init__(self):
@@ -77,6 +91,8 @@ class PlotManager:
                           item_name: str = '道具',
                           max_pull: Optional[int] = None,
                           plot_type: str = 'pmf') -> io.BytesIO:
+        apply_chinese_font()
+        
         if max_pull is None:
             max_pull = min(len(dist) - 1, 500)
         
@@ -181,6 +197,8 @@ class PlotManager:
                         title: str = '多模型对比',
                         max_pull: Optional[int] = None,
                         plot_type: str = 'pmf') -> io.BytesIO:
+        apply_chinese_font()
+        
         if len(distributions) != len(labels):
             raise ValueError("Number of distributions must match number of labels")
         
@@ -242,6 +260,8 @@ class PlotManager:
                                title: str = '分位函数图',
                                item_name: str = '道具',
                                max_pull: Optional[int] = None) -> io.BytesIO:
+        apply_chinese_font()
+        
         if max_pull is None:
             max_pull = min(max(len(d) - 1 for d in dist_list), 800)
         
